@@ -4,17 +4,16 @@ import { Geist } from 'next/font/google'
 import './globals.css'
 import { site } from '@/content/site'
 import { buildMetadata } from '@/lib/metadata'
-import { THEME_COLOR_DARK, THEME_COLOR_LIGHT, THEME_SCRIPT } from '@/lib/theme-script'
+import { THEME_COLOR_DARK, THEME_SCRIPT } from '@/lib/theme-script'
 import { Controls } from '@/components/controls'
 import { FooterPond } from '@/components/footer-pond'
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: THEME_COLOR_LIGHT },
-    { media: '(prefers-color-scheme: dark)', color: THEME_COLOR_DARK },
-  ],
+  // Dark is the default theme; the pre-paint script recolours this meta
+  // tag when a saved light/blueprint preference applies.
+  themeColor: THEME_COLOR_DARK,
 }
 
 export const metadata: Metadata = {
