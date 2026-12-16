@@ -6,8 +6,6 @@ export type Project = {
   image: string
   /** Pastel tint for the card visual (muted automatically in dark themes). */
   tint: string
-  /** Short mark shown in the tile above the screenshot. */
-  mark: string
 }
 
 // To add a project: append an entry here and drop a 16:9 WebP screenshot
@@ -20,7 +18,6 @@ export const projects: Project[] = [
     url: 'https://lumma.xyz',
     image: '/projects/lumma.webp',
     tint: '#e7defa',
-    mark: 'Lu',
   },
   {
     slug: 'take',
@@ -29,7 +26,6 @@ export const projects: Project[] = [
     url: 'https://takemetropolis.vercel.app',
     image: '/projects/take.webp',
     tint: '#d9ecfb',
-    mark: 'Tk',
   },
   {
     slug: 'battleshipz',
@@ -38,7 +34,6 @@ export const projects: Project[] = [
     url: 'https://battleshipz.vercel.app',
     image: '/projects/battleshipz.webp',
     tint: '#f3e7d3',
-    mark: 'Bs',
   },
   {
     slug: 'adunni',
@@ -47,6 +42,5 @@ export const projects: Project[] = [
     url: 'https://adunni-seven.vercel.app',
     image: '/projects/adunni.webp',
     tint: '#fbe8c8',
-    mark: 'Ad',
   },
 ]
