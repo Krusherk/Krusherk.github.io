@@ -65,7 +65,7 @@ function Tooltip({ children }: { children: string }) {
  * Keys: T theme, R plain text, L layout (two-column ↔ classic), S sound.
  */
 export function Controls() {
-  const [theme, setTheme] = useState<ThemeName>('light')
+  const [theme, setTheme] = useState<ThemeName>('dark')
   const [plain, setPlain] = useState(false)
   const [classic, setClassic] = useState(false)
   const [sound, setSound] = useState(false)
@@ -101,7 +101,7 @@ export function Controls() {
     // Sync once from the pre-paint script's state (external system: the DOM
     // attributes set before React loaded, so server markup stays stable).
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTheme((root.dataset.theme as ThemeName) || 'light')
+    setTheme((root.dataset.theme as ThemeName) || 'dark')
     setPlain(root.dataset.plain === '1')
     setClassic(root.dataset.layout === 'classic')
     const soundOn = localStorage.getItem(SOUND_STORAGE_KEY) === '1'
