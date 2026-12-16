@@ -10,18 +10,26 @@ export type Project = {
   mark: string
 }
 
-// Interim list — Jake will send his final project list later.
 // To add a project: append an entry here and drop a 16:9 WebP screenshot
 // in public/projects/. The home stack and /projects page pick it up as-is.
 export const projects: Project[] = [
   {
-    slug: 'exitline',
-    name: 'ExitLine',
-    summary: 'What a trending token is really worth on the way out, before you buy.',
-    url: 'https://exitline-six.vercel.app',
-    image: '/projects/exitline.webp',
-    tint: '#e4f5cf',
-    mark: 'Ex',
+    slug: 'lumma',
+    name: 'Lumma',
+    summary: 'Cross-chain stablecoin settlement on Arc Network.',
+    url: 'https://lumma.xyz',
+    image: '/projects/lumma.webp',
+    tint: '#e7defa',
+    mark: 'Lu',
+  },
+  {
+    slug: 'take',
+    name: 'TAKE',
+    summary: 'Everyone gets one TAKE and must give it to someone else — nominations on Monad.',
+    url: 'https://takemetropolis.vercel.app',
+    image: '/projects/take.webp',
+    tint: '#d9ecfb',
+    mark: 'Tk',
   },
   {
     slug: 'battleshipz',
