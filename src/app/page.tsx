@@ -4,9 +4,10 @@ import { SiteHeader } from '@/components/site-header'
 import { Intro } from '@/components/home/intro'
 import { Elsewhere } from '@/components/home/elsewhere'
 import { ProjectGrid } from '@/components/home/project-grid'
+import { Writing } from '@/components/home/writing'
 
-// Work history and blog sections return when Jake sends that content;
-// the components and routes are parked in the repo (see README).
+// Work history returns when Jake sends that content; the component is
+// parked in the repo (see README). Writing links out to his X articles.
 export default function HomePage() {
   return (
     <>
@@ -29,6 +30,7 @@ export default function HomePage() {
         </div>
         <div className="home-right">
           <ProjectGrid />
+          <Writing />
         </div>
       </main>
     </>

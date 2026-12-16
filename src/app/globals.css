@@ -203,14 +203,37 @@ body,
   transform: none;
 }
 
+/* Writing cards share the project-card hover language. */
+.article-cover {
+  transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.article-card:hover .article-cover,
+.article-card:focus-visible .article-cover {
+  transform: scale(1.02);
+}
+
+.article-card:hover .project-name,
+.article-card:focus-visible .project-name {
+  color: var(--accent);
+}
+
+.article-card:hover .project-arrow,
+.article-card:focus-visible .project-arrow {
+  opacity: 1;
+  transform: none;
+}
+
 /* Plain-text mode: strip visuals, keep the words and links. */
 html[data-plain='1'] .project-visual,
 html[data-plain='1'] .project-arrow,
+html[data-plain='1'] .article-cover-wrap,
 html[data-plain='1'] .list-thumb {
   display: none;
 }
 
-html[data-plain='1'] .project-card {
+html[data-plain='1'] .project-card,
+html[data-plain='1'] .article-card {
   padding-block: 0.25rem;
 }
 
@@ -312,7 +335,7 @@ pre code {
   .reveal { opacity: 1; transform: none; }
   .reveal.is-in { transition: none; }
   body, .project-visual, .pill-bar, .control-btn,
-  .project-shot, .project-arrow, .project-name,
+  .project-shot, .project-arrow, .project-name, .article-cover,
   details.accordion::details-content, details.accordion .accordion-chevron,
   details.accordion .accordion-reveal, dialog.lightbox, dialog.lightbox::backdrop {
     transition: none;
