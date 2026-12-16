@@ -65,13 +65,15 @@ export function ProjectsBrowser() {
                 aria-label={`${project.name} — ${project.summary} (opens live site)`}
               >
                 <span className="flex items-center gap-4">
-                  <span
+                  <Image
+                    src={project.image}
+                    alt=""
                     aria-hidden
-                    className="project-visual grid size-11 shrink-0 place-items-center rounded-xl text-sm font-semibold text-zinc-900 dark:text-white"
-                    style={{ '--tint': project.tint } as React.CSSProperties}
-                  >
-                    {project.mark}
-                  </span>
+                    width={160}
+                    height={90}
+                    loading="lazy"
+                    className="h-11 w-[72px] shrink-0 rounded-xl object-cover object-top ring-1 ring-line"
+                  />
                   <span className="min-w-0">
                     <span className="project-name block text-[17px] leading-6 font-medium text-fg">
                       {project.name}

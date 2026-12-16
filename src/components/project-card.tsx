@@ -4,9 +4,9 @@ import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
 import type { Project } from '@/content/projects'
 
 /**
- * Large tinted card: mark tile centred in the upper area, screenshot inset
- * from the sides and flush with the card's bottom edge. Whole card links
- * out; hover turns the name accent, shows a circular arrow, lifts the shot.
+ * Large tinted card: screenshot inset from the top and sides, flush with
+ * the card's bottom edge. Whole card links out; hover turns the name
+ * accent, shows a circular arrow, lifts the shot.
  */
 export function ProjectCard({ project, priority }: { project: Project; priority?: boolean }) {
   return (
@@ -27,15 +27,7 @@ export function ProjectCard({ project, priority }: { project: Project; priority?
         >
           <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden />
         </span>
-        <div className="flex justify-center pt-10 pb-8 sm:pt-12">
-          <span
-            aria-hidden
-            className="grid size-14 place-items-center rounded-2xl bg-white/85 text-lg font-semibold tracking-tight text-zinc-900 shadow-sm ring-1 ring-black/5 backdrop-blur dark:bg-white/10 dark:text-white dark:ring-white/10"
-          >
-            {project.mark}
-          </span>
-        </div>
-        <div className="px-6 sm:px-10">
+        <div className="px-6 pt-10 sm:px-10 sm:pt-12">
           <Image
             src={project.image}
             alt={`${project.name} screenshot`}
@@ -44,7 +36,7 @@ export function ProjectCard({ project, priority }: { project: Project; priority?
             sizes="(min-width: 1024px) 592px, calc(100vw - 88px)"
             loading={priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : undefined}
-            className="project-shot h-[180px] w-full rounded-t-xl object-cover object-top shadow-lg ring-1 ring-black/10 sm:h-[214px]"
+            className="project-shot h-[200px] w-full rounded-t-xl object-cover object-top shadow-lg ring-1 ring-black/10 sm:h-[248px]"
           />
         </div>
       </div>
