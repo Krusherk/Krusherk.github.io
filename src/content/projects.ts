@@ -35,12 +35,4 @@ export const projects: Project[] = [
     image: '/projects/battleshipz.webp',
     tint: '#f3e7d3',
   },
-  {
-    slug: 'adunni',
-    name: 'Adunni',
-    summary: 'A Nigerian restaurant site in React and Vite — menu, story, visit details.',
-    url: 'https://adunni-seven.vercel.app',
-    image: '/projects/adunni.webp',
-    tint: '#fbe8c8',
-  },
 ]
