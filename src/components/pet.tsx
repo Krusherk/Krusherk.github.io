@@ -11,14 +11,23 @@ import { useEffect, useRef } from 'react'
  *
  * Sprite: public "zenitsu" Codex pet by 2001luo via CodexPetHub
  * (https://codexpethub.com/pets/zenitsu), trimmed to the rows used
- * here (idle / running-right / running-left / jumping / running) at
- * the original full 192x208 cell resolution in
- * public/pet/zenitsu.webp, displayed small (~45px cell) so he
- * stays HD-crisp on retina screens.
+ * here (idle / running-right / running-left / jumping / running).
+ *
+ * HD on mobile: the sheet (public/pet/zenitsu-hd2.webp) is
+ * pre-downscaled to 144x156 cells with Lanczos + unsharp masking, and
+ * the pet himself is a DOM div with CSS background-position steps, so
+ * the phone GPU does only a mild final scale of an already-crisp
+ * image. The previous version drew the full 192x208 sheet through a
+ * fullscreen canvas every frame; mobile canvas downscaling (Safari
+ * ignores imageSmoothingQuality) made him look soft, and the asset
+ * URL never changed, so phones could keep serving the old blurry
+ * sheet from cache. The canvas now only draws the bolt, shadow and
+ * dash trail ghosts, where softness does not matter.
  */
 
-const CELL_W = 192
-const CELL_H = 208
+const CELL_W = 144
+const CELL_H = 156
+const SHEET = '/pet/zenitsu-hd2.webp'
 const ROWS = {
   idle: { row: 0, frames: 6 },
   runRight: { row: 1, frames: 8 },
@@ -31,22 +40,32 @@ type Mode = 'idle' | 'walk' | 'dash' | 'jump'
 type Frame = { row: number; col: number }
 
 export function Pet() {
+  const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const spriteRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const wrap = wrapRef.current
     const canvas = canvasRef.current
-    if (!canvas) return
+    const sprite = spriteRef.current
+    if (!wrap || !canvas || !sprite) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
+    // only needed for the dash trail ghosts on the effects canvas
     const sheet = new Image()
-    sheet.src = '/pet/zenitsu.webp'
+    sheet.src = SHEET
     let sheetReady = false
     sheet.onload = () => { sheetReady = true }
 
     let vw = window.innerWidth
     let vh = window.innerHeight
     const dpr = Math.min(window.devicePixelRatio || 1, 3)
+
+    // integer CSS cell size: the character is ~198/208 of the cell
+    // height, so he stands ~43px tall on mobile, ~47px on desktop
+    const petW = () => (vw < 640 ? 42 : 45)
+    const petH = () => (vw < 640 ? 45 : 49)
 
     const resize = () => {
       vw = window.innerWidth
@@ -55,14 +74,12 @@ export function Pet() {
       canvas.height = Math.round(vh * dpr)
       canvas.style.width = `${vw}px`
       canvas.style.height = `${vh}px`
+      sprite.style.width = `${petW()}px`
+      sprite.style.height = `${petH()}px`
+      sprite.style.backgroundSize = `${petW() * 8}px ${petH() * 5}px`
     }
     resize()
     window.addEventListener('resize', resize)
-
-    // cell display size; the character is ~198/208 of the cell height,
-    // so this puts him at ~46px tall on desktop, ~39px on mobile
-    const petW = () => (vw < 640 ? 38 : 45)
-    const petH = () => (petW() * CELL_H) / CELL_W
 
     // position = feet centre
     let x = vw * 0.72
@@ -123,23 +140,26 @@ export function Pet() {
       }
     }
 
-    const drawFrame = (frame: Frame, cx: number, feetY: number, flip: boolean) => {
-      if (!sheetReady) return
-      // snap to whole device pixels so the downscale stays crisp
-      const sx = Math.round(cx * dpr) / dpr
-      const sy = Math.round(feetY * dpr) / dpr
-      ctx.save()
-      ctx.translate(sx, sy)
-      if (flip) ctx.scale(-1, 1)
-      ctx.drawImage(
-        sheet,
-        frame.col * CELL_W, frame.row * CELL_H, CELL_W, CELL_H,
-        -petW() / 2, -petH(), petW(), petH(),
-      )
-      ctx.restore()
+    let lastFrameKey = ''
+    const drawSprite = (frame: Frame, bob: number) => {
+      // run rows already face their direction; idle/jump/dash face
+      // front or right, so flip those when heading left
+      const flip = mode !== 'walk' && facing < 0
+      // snap to whole CSS pixels: fractional transforms resample the
+      // background and soften him on phone screens
+      const left = Math.round(x - petW() / 2)
+      const top = Math.round(y + bob - petH())
+      sprite.style.transform =
+        `translate3d(${left}px, ${top}px, 0)` + (flip ? ' scaleX(-1)' : '')
+      const key = `${frame.row}:${frame.col}:${petW()}`
+      if (key !== lastFrameKey) {
+        lastFrameKey = key
+        sprite.style.backgroundPosition =
+          `${-frame.col * petW()}px ${-frame.row * petH()}px`
+      }
     }
 
-    const draw = (now: number, frame: Frame, bob: number) => {
+    const drawEffects = (now: number) => {
       ctx.clearRect(0, 0, vw, vh)
 
       for (let i = bolts.length - 1; i >= 0; i--) {
@@ -160,9 +180,16 @@ export function Pet() {
       for (let i = trail.length - 1; i >= 0; i--) {
         const age = now - trail[i].t
         if (age > 260) { trail.splice(i, 1); continue }
+        if (!sheetReady) continue
         ctx.save()
         ctx.globalAlpha = (1 - age / 260) * 0.35
-        drawFrame(trail[i].frame, trail[i].x, trail[i].y, facing < 0)
+        ctx.translate(Math.round(trail[i].x), Math.round(trail[i].y))
+        if (facing < 0) ctx.scale(-1, 1)
+        ctx.drawImage(
+          sheet,
+          trail[i].frame.col * CELL_W, trail[i].frame.row * CELL_H, CELL_W, CELL_H,
+          -petW() / 2, -petH(), petW(), petH(),
+        )
         ctx.restore()
       }
 
@@ -172,15 +199,14 @@ export function Pet() {
       ctx.ellipse(x, y + 2, petW() * 0.22, 3, 0, 0, Math.PI * 2)
       ctx.fill()
       ctx.restore()
+    }
 
-      // run rows already face their direction; idle/jump/dash face front
-      // or right, so flip those when heading left
-      const flip = mode !== 'walk' && facing < 0
-      drawFrame(frame, x, y + bob, flip)
-
-      canvas.dataset.x = String(Math.round(x))
-      canvas.dataset.y = String(Math.round(y))
-      canvas.dataset.mode = mode
+    const draw = (now: number, frame: Frame, bob: number) => {
+      drawEffects(now)
+      drawSprite(frame, bob)
+      wrap.dataset.x = String(Math.round(x))
+      wrap.dataset.y = String(Math.round(y))
+      wrap.dataset.mode = mode
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -191,8 +217,7 @@ export function Pet() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         draw(performance.now(), { row: ROWS.idle.row, col: 0 }, 0)
       }
-      sheet.onload = () => { sheetReady = true; drawStatic() }
-      if (sheetReady) drawStatic()
+      drawStatic()
       window.addEventListener('resize', drawStatic)
       return () => {
         window.removeEventListener('resize', resize)
@@ -207,8 +232,6 @@ export function Pet() {
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.imageSmoothingEnabled = true
-      ctx.imageSmoothingQuality = 'high'
 
       let frame: Frame = { row: ROWS.idle.row, col: 0 }
       let bob = 0
@@ -270,11 +293,18 @@ export function Pet() {
   }, [])
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={wrapRef}
       aria-hidden="true"
       data-pet=""
       className="pet-canvas pointer-events-none fixed inset-0 z-40"
-    />
+    >
+      <canvas ref={canvasRef} className="absolute inset-0" />
+      <div
+        ref={spriteRef}
+        className="absolute left-0 top-0 bg-no-repeat will-change-transform"
+        style={{ backgroundImage: `url(${SHEET})` }}
+      />
+    </div>
   )
 }
