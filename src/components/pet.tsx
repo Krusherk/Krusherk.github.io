@@ -49,6 +49,7 @@ const CHARS: {
   name: string
   sheet: string
   speed: number
+  runFps: number
   start: [number, number]
   tapLines: string[]
   meetLine: string
@@ -59,6 +60,7 @@ const CHARS: {
     name: 'Zenitsu',
     sheet: '/pet/zenitsu-hd2.webp',
     speed: 68,
+    runFps: 11,
     start: [0.78, 0.96],
     tapLines: ['AHH!', 'W-what was that?!', "I'm gonna die!", 'Nezuko-chaaan!'],
     meetLine: 'AHH! Who—?!',
@@ -67,8 +69,9 @@ const CHARS: {
   {
     id: 'meliodas',
     name: 'Meliodas',
-    sheet: '/pet/meliodas-hd2.webp',
-    speed: 54,
+    sheet: '/pet/meliodas-hd3.webp',
+    speed: 60,
+    runFps: 10,
     start: [0.16, 0.96],
     tapLines: ['Yo.', 'Sate sate sate…', 'Full Counter!', 'Want a drink?'],
     meetLine: 'Yo, Elizabeth.',
@@ -77,8 +80,9 @@ const CHARS: {
   {
     id: 'elizabeth',
     name: 'Elizabeth',
-    sheet: '/pet/elizabeth-hd2.webp',
-    speed: 46,
+    sheet: '/pet/elizabeth-hd3.webp',
+    speed: 52,
+    runFps: 8.5,
     start: [0.45, 0.96],
     tapLines: ['Meliodas-sama!', 'Ah!', 'Please be careful…', 'I’ll heal you!'],
     meetLine: 'Meliodas-sama!',
@@ -617,7 +621,7 @@ export function Pet() {
               frame = { row: ROWS.react.row, col: Math.floor(p.animPhase) % ROWS.react.frames }
               trail.push({ x: p.x, y: p.y, frame, t: now, facing: p.facing })
             } else {
-              p.animPhase += dt * 11
+              p.animPhase += dt * p.cfg.runFps
               const row = p.facing > 0 ? ROWS.runRight : ROWS.runLeft
               frame = { row: row.row, col: Math.floor(p.animPhase) % row.frames }
             }
