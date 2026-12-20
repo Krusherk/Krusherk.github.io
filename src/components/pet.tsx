@@ -11,12 +11,14 @@ import { useEffect, useRef } from 'react'
  *
  * Sprite: public "zenitsu" Codex pet by 2001luo via CodexPetHub
  * (https://codexpethub.com/pets/zenitsu), trimmed to the rows used
- * here (idle / running-right / running-left / jumping / running) and
- * downscaled to 120x130 cells in public/pet/zenitsu.webp.
+ * here (idle / running-right / running-left / jumping / running) at
+ * the original full 192x208 cell resolution in
+ * public/pet/zenitsu.webp, displayed small (~45px cell) so he
+ * stays HD-crisp on retina screens.
  */
 
-const CELL_W = 120
-const CELL_H = 130
+const CELL_W = 192
+const CELL_H = 208
 const ROWS = {
   idle: { row: 0, frames: 6 },
   runRight: { row: 1, frames: 8 },
@@ -44,7 +46,7 @@ export function Pet() {
 
     let vw = window.innerWidth
     let vh = window.innerHeight
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, 3)
 
     const resize = () => {
       vw = window.innerWidth
@@ -57,8 +59,9 @@ export function Pet() {
     resize()
     window.addEventListener('resize', resize)
 
-    // cell display size; the character fills ~60% of the cell width
-    const petW = () => (vw < 640 ? 86 : 106)
+    // cell display size; the character is ~198/208 of the cell height,
+    // so this puts him at ~46px tall on desktop, ~39px on mobile
+    const petW = () => (vw < 640 ? 38 : 45)
     const petH = () => (petW() * CELL_H) / CELL_W
 
     // position = feet centre
@@ -76,7 +79,7 @@ export function Pet() {
     const bolts: { pts: [number, number][]; t: number }[] = []
 
     const pickTarget = () => {
-      const m = 46
+      const m = 30
       const r = Math.random()
       if (r < 0.5) {
         tx = m + Math.random() * Math.max(1, vw - m * 2)
@@ -122,8 +125,11 @@ export function Pet() {
 
     const drawFrame = (frame: Frame, cx: number, feetY: number, flip: boolean) => {
       if (!sheetReady) return
+      // snap to whole device pixels so the downscale stays crisp
+      const sx = Math.round(cx * dpr) / dpr
+      const sy = Math.round(feetY * dpr) / dpr
       ctx.save()
-      ctx.translate(cx, feetY)
+      ctx.translate(sx, sy)
       if (flip) ctx.scale(-1, 1)
       ctx.drawImage(
         sheet,
@@ -163,7 +169,7 @@ export function Pet() {
       ctx.save()
       ctx.fillStyle = 'rgba(0,0,0,0.28)'
       ctx.beginPath()
-      ctx.ellipse(x, y + 3, petW() * 0.2, 5, 0, 0, Math.PI * 2)
+      ctx.ellipse(x, y + 2, petW() * 0.22, 3, 0, 0, Math.PI * 2)
       ctx.fill()
       ctx.restore()
 
@@ -216,7 +222,7 @@ export function Pet() {
         const dx = tx - x
         const dy = ty - y
         const dist = Math.hypot(dx, dy)
-        const speed = mode === 'dash' ? 980 : 86
+        const speed = mode === 'dash' ? 900 : 68
         if (dist < 6) {
           x = tx; y = ty
           mode = 'idle'
@@ -245,7 +251,7 @@ export function Pet() {
         } else {
           x = jumpFrom.x + (tx - jumpFrom.x) * t
           y = jumpFrom.y + (ty - jumpFrom.y) * t
-          bob = -Math.sin(t * Math.PI) * 40
+          bob = -Math.sin(t * Math.PI) * 26
           frame = {
             row: ROWS.jump.row,
             col: Math.min(ROWS.jump.frames - 1, Math.floor(t * ROWS.jump.frames)),
