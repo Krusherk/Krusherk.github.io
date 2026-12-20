@@ -241,6 +241,11 @@ html[data-plain='1'] .footer-pond {
   display: none;
 }
 
+/* Zenitsu pet: no pet in plain-text mode. */
+html[data-plain='1'] .pet-canvas {
+  display: none;
+}
+
 /* Butterfly flies in light/blueprint only, like the original. */
 html.dark .pond-butterfly {
   display: none;

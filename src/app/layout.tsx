@@ -7,6 +7,7 @@ import { buildMetadata } from '@/lib/metadata'
 import { THEME_COLOR_DARK, THEME_SCRIPT } from '@/lib/theme-script'
 import { Controls } from '@/components/controls'
 import { FooterPond } from '@/components/footer-pond'
+import { Pet } from '@/components/pet'
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -60,6 +61,7 @@ export default function RootLayout({
       <body suppressHydrationWarning className={`${geist.variable} bg-page text-fg antialiased`}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-page focus:px-4 focus:py-2 focus:text-sm focus:text-fg focus:ring-1 focus:ring-line">Skip to content</a>
         <Controls />
+        <Pet />
         <div className="flex min-h-screen w-full flex-col font-[family-name:var(--font-geist)]">
           <div className="relative w-full flex-1">{children}</div>
           <FooterPond />
