@@ -3,128 +3,30 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Zenitsu pet: a little pixel swordsman who wanders the viewport on his
- * own — walks around, pauses to idle (bob + blink), occasionally jumps,
- * and now and then lightning-dashes to a new spot with a yellow trail.
- * He never follows the cursor and never blocks clicks
- * (pointer-events: none). Hidden in plain-text mode; static under
- * prefers-reduced-motion.
+ * Zenitsu pet: a little chibi swordsman who wanders the viewport on his
+ * own — runs around, pauses to idle, occasionally jumps, and now and
+ * then lightning-dashes to a new spot with a yellow trail. He never
+ * follows the cursor and never blocks clicks (pointer-events: none).
+ * Hidden in plain-text mode; static under prefers-reduced-motion.
  *
- * Sprite is an original pixel map drawn in code (28x30): choppy blond
- * hair with orange tips, yellow-to-orange haori with white triangles,
- * dark uniform, katana at the hip.
+ * Sprite: public "zenitsu" Codex pet by 2001luo via CodexPetHub
+ * (https://codexpethub.com/pets/zenitsu), trimmed to the rows used
+ * here (idle / running-right / running-left / jumping / running) and
+ * downscaled to 120x130 cells in public/pet/zenitsu.webp.
  */
 
-const PALETTE: Record<string, string> = {
-  K: '#2a1c10', H: '#f7c948', h: '#e8930c', L: '#ffe08a',
-  S: '#ffd9b3', s: '#f0b98a', E: '#3a2410', W: '#ffffff',
-  B: '#ff9d8a', M: '#a0503c', Y: '#f5b921', O: '#e67e22',
-  T: '#fff3d6', D: '#2e3440', d: '#1f242e', G: '#f0f0f0',
-  R: '#7a4a21', g: '#b4bec8', N: '#5a3c1e',
-}
-
-const BODY = [
-  '......K......KK......K......',
-  '.....KHK....KHHK....KHK.....',
-  '....KHHHK..KHHHHK..KHHHK....',
-  '....KHLHHKKHHHHHHKKHHhHK....',
-  '...KHLHHHHHHHHHHHHHHHhHK....',
-  '...KHHHHHHHHHHHHHHHHHHhK....',
-  '...KHhHHHHHHHHHHHHHHHhhK....',
-  '....KhOOOSSSSSSSOOOhhK......',
-  '.....KOSSSSSSSSSSSSOK.......',
-  '.....KSSKKSSSSSSKKSSK.......',
-  '.....KSSEWSSSSSSWESSK.......',
-  '.....KSSEESSSSSEESSK........',
-  '.....KBBSSSSSSSSSSBBK.......',
-  '......KSSSSMMSSSSK..........',
-  '.......KKSSSSSSKK...........',
-  '....KKKYYDDDDDDYYKKK........',
-  '...KYYYKYDDDDDDYKYYYK.......',
-  '..KYYOTYKDDDDDDKYTOYYK......',
-  '..KYOTYYKDDDDDDKYYTOYK......',
-  '..KOYTYYKDDDDDDKYYTYOKKRRK..',
-  '..KOYTOYKDDDDDDKOYTYOKgKK...',
-  '..KOOYOOKGGGGGGKOOYOOKKRK...',
-  '...KSSSKDDDDDDDDKSSSK.KRK...',
-  '...KKKKKDDDDDDDDKKKKK..KK...',
-]
-
-const LEGS: Record<string, string[]> = {
-  idle: [
-    '.......KDDDK..KDDDK.........',
-    '.......KDDDK..KDDDK.........',
-    '.......KdddK..KdddK.........',
-    '......KNNNK....KNNNK........',
-    '......KNNNK....KNNNK........',
-    '.......KKK......KKK.........',
-  ],
-  walk1: [
-    '......KDDDK...KDDDK.........',
-    '.....KDDDK.....KDDDK........',
-    '.....KdddK......KdddK.......',
-    '....KNNNK........KNNNK......',
-    '....KNNNK.........KNNNK.....',
-    '.....KKK...........KKK......',
-  ],
-  walk2: [
-    '.......KDDDKKDDDK...........',
-    '.......KDDDDDDDDK...........',
-    '........KddddddK............',
-    '.......KNNNKNNNK............',
-    '.......KNNNKNNNK............',
-    '........KKK.KKK.............',
-  ],
-  jump: [
-    '......KDDDK..KDDDK..........',
-    '.....KDDDK....KDDDK.........',
-    '.....KNNNK....KNNNK.........',
-    '......KKK......KKK..........',
-    '............................',
-    '............................',
-  ],
-  walk3: [
-    '.........KDDDK...KDDDK......',
-    '........KDDDK.....KDDDK.....',
-    '.......KdddK......KdddK.....',
-    '......KNNNK........KNNNK....',
-    '.....KNNNK.........KNNNK....',
-    '......KKK...........KKK.....',
-  ],
-}
-
-const SPRITE_W = 28
-const SPRITE_H = 30
-
-type FrameName = 'idle' | 'walk1' | 'walk2' | 'walk3' | 'jump'
-
-function makeFrame(legs: string[], blink: boolean): HTMLCanvasElement {
-  const scale = 4
-  const c = document.createElement('canvas')
-  c.width = SPRITE_W * scale
-  c.height = SPRITE_H * scale
-  const ctx = c.getContext('2d')!
-  const rows = [...BODY, ...legs]
-  for (let y = 0; y < rows.length; y++) {
-    for (let x = 0; x < SPRITE_W; x++) {
-      let ch = rows[y][x]
-      if (blink && (ch === 'E' || ch === 'W') && y >= 10 && y <= 11) ch = 'S'
-      const color = PALETTE[ch]
-      if (!color) continue
-      ctx.fillStyle = color
-      ctx.fillRect(x * scale, y * scale, scale, scale)
-    }
-  }
-  if (blink) {
-    // closed-eye lines
-    ctx.fillStyle = PALETTE.E
-    ctx.fillRect(7 * scale, 11 * scale, 2 * scale, scale)
-    ctx.fillRect(17 * scale, 11 * scale, 2 * scale, scale)
-  }
-  return c
-}
+const CELL_W = 120
+const CELL_H = 130
+const ROWS = {
+  idle: { row: 0, frames: 6 },
+  runRight: { row: 1, frames: 8 },
+  runLeft: { row: 2, frames: 8 },
+  jump: { row: 3, frames: 5 },
+  dash: { row: 4, frames: 6 },
+} as const
 
 type Mode = 'idle' | 'walk' | 'dash' | 'jump'
+type Frame = { row: number; col: number }
 
 export function Pet() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -135,14 +37,10 @@ export function Pet() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const frames: Record<FrameName, HTMLCanvasElement> = {
-      idle: makeFrame(LEGS.idle, false),
-      walk1: makeFrame(LEGS.walk1, false),
-      walk2: makeFrame(LEGS.walk2, false),
-      walk3: makeFrame(LEGS.walk3, false),
-      jump: makeFrame(LEGS.jump, false),
-    }
-    const blinkFrame = makeFrame(LEGS.idle, true)
+    const sheet = new Image()
+    sheet.src = '/pet/zenitsu.webp'
+    let sheetReady = false
+    sheet.onload = () => { sheetReady = true }
 
     let vw = window.innerWidth
     let vh = window.innerHeight
@@ -159,8 +57,9 @@ export function Pet() {
     resize()
     window.addEventListener('resize', resize)
 
-    const petW = () => (vw < 640 ? 52 : 66)
-    const petH = () => (petW() * SPRITE_H) / SPRITE_W
+    // cell display size; the character fills ~60% of the cell width
+    const petW = () => (vw < 640 ? 86 : 106)
+    const petH = () => (petW() * CELL_H) / CELL_W
 
     // position = feet centre
     let x = vw * 0.72
@@ -172,23 +71,20 @@ export function Pet() {
     let modeUntil = performance.now() + 1400
     let jumpStart = 0
     let jumpFrom = { x, y }
-    let walkPhase = 0
-    const trail: { x: number; y: number; facing: number; t: number }[] = []
+    let animPhase = 0
+    const trail: { x: number; y: number; frame: Frame; t: number }[] = []
     const bolts: { pts: [number, number][]; t: number }[] = []
 
     const pickTarget = () => {
       const m = 46
       const r = Math.random()
       if (r < 0.5) {
-        // stroll along the bottom
         tx = m + Math.random() * Math.max(1, vw - m * 2)
         ty = vh - 18 - Math.random() * 70
       } else if (r < 0.75) {
-        // wander an edge
         tx = Math.random() < 0.5 ? m + Math.random() * 60 : vw - m - Math.random() * 60
         ty = vh * 0.25 + Math.random() * vh * 0.65
       } else {
-        // anywhere open
         tx = m + Math.random() * Math.max(1, vw - m * 2)
         ty = vh * 0.2 + Math.random() * vh * 0.72
       }
@@ -201,7 +97,6 @@ export function Pet() {
       if (Math.abs(tx - x) > 4) facing = tx > x ? 1 : -1
       if (r < 0.16) {
         mode = 'dash'
-        // lightning bolt along the dash path
         const pts: [number, number][] = []
         const steps = 9
         for (let i = 0; i <= steps; i++) {
@@ -217,7 +112,6 @@ export function Pet() {
         mode = 'jump'
         jumpStart = now
         jumpFrom = { x, y }
-        // short hop toward the target
         tx = x + Math.max(-170, Math.min(170, tx - x))
         ty = Math.min(Math.max(y + (Math.random() - 0.5) * 90, petH() + 30), vh - 14)
         if (Math.abs(tx - x) > 4) facing = tx > x ? 1 : -1
@@ -226,16 +120,27 @@ export function Pet() {
       }
     }
 
-    const draw = (now: number, frame: HTMLCanvasElement, bob: number, tilt: number) => {
+    const drawFrame = (frame: Frame, cx: number, feetY: number, flip: boolean) => {
+      if (!sheetReady) return
+      ctx.save()
+      ctx.translate(cx, feetY)
+      if (flip) ctx.scale(-1, 1)
+      ctx.drawImage(
+        sheet,
+        frame.col * CELL_W, frame.row * CELL_H, CELL_W, CELL_H,
+        -petW() / 2, -petH(), petW(), petH(),
+      )
+      ctx.restore()
+    }
+
+    const draw = (now: number, frame: Frame, bob: number) => {
       ctx.clearRect(0, 0, vw, vh)
 
-      // lightning bolts
       for (let i = bolts.length - 1; i >= 0; i--) {
         const age = now - bolts[i].t
         if (age > 320) { bolts.splice(i, 1); continue }
-        const a = 1 - age / 320
         ctx.save()
-        ctx.globalAlpha = a * 0.9
+        ctx.globalAlpha = (1 - age / 320) * 0.9
         ctx.strokeStyle = '#ffd83d'
         ctx.lineWidth = 2.4
         ctx.shadowColor = '#ffbe0b'
@@ -246,32 +151,26 @@ export function Pet() {
         ctx.restore()
       }
 
-      // dash afterimages
       for (let i = trail.length - 1; i >= 0; i--) {
         const age = now - trail[i].t
         if (age > 260) { trail.splice(i, 1); continue }
         ctx.save()
         ctx.globalAlpha = (1 - age / 260) * 0.35
-        ctx.translate(trail[i].x, trail[i].y)
-        ctx.scale(trail[i].facing, 1)
-        ctx.drawImage(frames.walk1, -petW() / 2, -petH(), petW(), petH())
+        drawFrame(trail[i].frame, trail[i].x, trail[i].y, facing < 0)
         ctx.restore()
       }
 
-      // soft shadow
       ctx.save()
       ctx.fillStyle = 'rgba(0,0,0,0.28)'
       ctx.beginPath()
-      ctx.ellipse(x, y + 3, petW() * 0.32, 5, 0, 0, Math.PI * 2)
+      ctx.ellipse(x, y + 3, petW() * 0.2, 5, 0, 0, Math.PI * 2)
       ctx.fill()
       ctx.restore()
 
-      ctx.save()
-      ctx.translate(x, y + bob)
-      ctx.rotate(tilt)
-      ctx.scale(facing, 1)
-      ctx.drawImage(frame, -petW() / 2, -petH(), petW(), petH())
-      ctx.restore()
+      // run rows already face their direction; idle/jump/dash face front
+      // or right, so flip those when heading left
+      const flip = mode !== 'walk' && facing < 0
+      drawFrame(frame, x, y + bob, flip)
 
       canvas.dataset.x = String(Math.round(x))
       canvas.dataset.y = String(Math.round(y))
@@ -280,22 +179,18 @@ export function Pet() {
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
-      x = vw - 70
-      y = vh - 24
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.imageSmoothingEnabled = false
-      draw(performance.now(), frames.idle, 0, 0)
-      const onResizeStatic = () => {
+      const drawStatic = () => {
         x = vw - 70
         y = vh - 24
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-        ctx.imageSmoothingEnabled = false
-        draw(performance.now(), frames.idle, 0, 0)
+        draw(performance.now(), { row: ROWS.idle.row, col: 0 }, 0)
       }
-      window.addEventListener('resize', onResizeStatic)
+      sheet.onload = () => { sheetReady = true; drawStatic() }
+      if (sheetReady) drawStatic()
+      window.addEventListener('resize', drawStatic)
       return () => {
         window.removeEventListener('resize', resize)
-        window.removeEventListener('resize', onResizeStatic)
+        window.removeEventListener('resize', drawStatic)
       }
     }
 
@@ -306,21 +201,22 @@ export function Pet() {
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.imageSmoothingEnabled = false
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
 
-      let frame: HTMLCanvasElement = frames.idle
+      let frame: Frame = { row: ROWS.idle.row, col: 0 }
       let bob = 0
-      let tilt = 0
 
       if (mode === 'idle') {
-        bob = Math.sin(now / 380) * 1.6
-        if (now % 3400 < 140) frame = blinkFrame
+        animPhase += dt * 5
+        frame = { row: ROWS.idle.row, col: Math.floor(animPhase) % ROWS.idle.frames }
+        bob = Math.sin(now / 380) * 1.2
         if (now >= modeUntil) nextMode(now)
       } else if (mode === 'walk' || mode === 'dash') {
         const dx = tx - x
         const dy = ty - y
         const dist = Math.hypot(dx, dy)
-        const speed = mode === 'dash' ? 980 : 72
+        const speed = mode === 'dash' ? 980 : 86
         if (dist < 6) {
           x = tx; y = ty
           mode = 'idle'
@@ -331,15 +227,13 @@ export function Pet() {
           y += (dy / dist) * step
           if (Math.abs(dx) > 4) facing = dx > 0 ? 1 : -1
           if (mode === 'dash') {
-            trail.push({ x, y, facing, t: now })
-            tilt = facing * 0.16
-            frame = frames.walk1
+            animPhase += dt * 14
+            frame = { row: ROWS.dash.row, col: Math.floor(animPhase) % ROWS.dash.frames }
+            trail.push({ x, y, frame, t: now })
           } else {
-            walkPhase += dt * 7
-            const cycle = [frames.walk1, frames.walk2, frames.walk3, frames.walk2]
-            frame = cycle[Math.floor(walkPhase) % 4]
-            bob = -Math.abs(Math.sin(walkPhase * Math.PI)) * 2.2
-            tilt = Math.sin(walkPhase * Math.PI) * 0.03
+            animPhase += dt * 11
+            const row = facing > 0 ? ROWS.runRight : ROWS.runLeft
+            frame = { row: row.row, col: Math.floor(animPhase) % row.frames }
           }
         }
       } else if (mode === 'jump') {
@@ -351,13 +245,15 @@ export function Pet() {
         } else {
           x = jumpFrom.x + (tx - jumpFrom.x) * t
           y = jumpFrom.y + (ty - jumpFrom.y) * t
-          bob = -Math.sin(t * Math.PI) * 46
-          frame = frames.jump
-          tilt = facing * Math.sin(t * Math.PI) * 0.1
+          bob = -Math.sin(t * Math.PI) * 40
+          frame = {
+            row: ROWS.jump.row,
+            col: Math.min(ROWS.jump.frames - 1, Math.floor(t * ROWS.jump.frames)),
+          }
         }
       }
 
-      draw(now, frame, bob, tilt)
+      draw(now, frame, bob)
     }
     raf = requestAnimationFrame(tick)
 
