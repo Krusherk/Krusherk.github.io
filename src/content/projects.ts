@@ -12,6 +12,14 @@ export type Project = {
 // in public/projects/. The home stack and /projects page pick it up as-is.
 export const projects: Project[] = [
   {
+    slug: 'dune',
+    name: 'Dune',
+    summary: 'Confidential income cover on BNB Chain — answers, price and payout stay encrypted with Zama FHE.',
+    url: 'https://dune-two.vercel.app',
+    image: '/projects/dune.webp',
+    tint: '#e6e2fb',
+  },
+  {
     slug: 'lumma',
     name: 'Lumma',
     summary: 'Cross-chain stablecoin settlement on Arc Network.',
