@@ -6,7 +6,7 @@ import { site } from '@/content/site'
 import { buildMetadata } from '@/lib/metadata'
 import { THEME_COLOR_DARK, THEME_SCRIPT } from '@/lib/theme-script'
 import { Controls } from '@/components/controls'
-import { FooterPond } from '@/components/footer-pond'
+import { FooterScene } from '@/components/footer-scene'
 import { Pet } from '@/components/pet'
 
 export const viewport: Viewport = {
@@ -64,7 +64,7 @@ export default function RootLayout({
         <Pet />
         <div className="flex min-h-screen w-full flex-col font-[family-name:var(--font-geist)]">
           <div className="relative w-full flex-1">{children}</div>
-          <FooterPond />
+          <FooterScene />
         </div>
       </body>
     </html>

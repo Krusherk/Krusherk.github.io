@@ -237,7 +237,7 @@ html[data-plain='1'] .article-card {
   padding-block: 0.25rem;
 }
 
-html[data-plain='1'] .footer-pond {
+html[data-plain='1'] .footer-scene {
   display: none;
 }
 
@@ -246,9 +246,48 @@ html[data-plain='1'] .pet-canvas {
   display: none;
 }
 
-/* Butterfly flies in light/blueprint only, like the original. */
-html.dark .pond-butterfly {
-  display: none;
+/* ==========================================================================
+   Footer scene: reserved height so lazy media never shifts layout.
+   ========================================================================== */
+
+.footer-scene-stage {
+  height: 16rem;
+}
+
+@media (min-width: 768px) {
+  .footer-scene-stage {
+    height: 75svh;
+  }
+}
+
+.footer-scene-media {
+  object-fit: cover;
+  object-position: 50% 10%;
+}
+
+@media (min-width: 768px) {
+  .footer-scene-media {
+    object-position: 50% 20%;
+  }
+}
+
+.footer-scene-fade {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+}
+
+.footer-scene-fade-top {
+  top: 0;
+  height: 22%;
+  background: linear-gradient(to bottom, var(--page), transparent);
+}
+
+.footer-scene-fade-bottom {
+  bottom: 0;
+  height: 18%;
+  background: linear-gradient(to top, var(--page), transparent);
 }
 
 /* ==========================================================================
@@ -336,7 +375,6 @@ pre code {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .fade-up { animation: none; }
-  .firefly { animation: none; }
   .reveal { opacity: 1; transform: none; }
   .reveal.is-in { transition: none; }
   body, .project-visual, .pill-bar, .control-btn,
