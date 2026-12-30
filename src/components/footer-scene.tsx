@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 
 const DESKTOP_QUERY = '(min-width: 768px)'
 const LOAD_ROOT_MARGIN = '300px 0px'
+const AUDIO_SRC = '/footer/footer-audio.m4a'
+const AUDIO_FADE_MS = 320
+const AUDIO_DRIFT_S = 0.18
 const DESKTOP_MEDIA = {
   video: '/footer/portfolio-desktop.mp4',
   poster: '/footer/portfolio-poster.webp',
@@ -34,6 +37,10 @@ function shouldShowPosterOnly() {
   return effectiveType === 'slow-2g' || effectiveType === '2g'
 }
 
+function soundEnabled() {
+  return document.documentElement.dataset.sound === '1'
+}
+
 function prepareInlineVideo(video: HTMLVideoElement) {
   video.muted = true
   video.defaultMuted = true
@@ -43,11 +50,17 @@ function prepareInlineVideo(video: HTMLVideoElement) {
   video.setAttribute('webkit-playsinline', '')
 }
 
+function wrapTime(time: number, duration: number) {
+  if (!duration || !Number.isFinite(duration)) return Math.max(0, time)
+  return ((time % duration) + duration) % duration
+}
+
 /**
  * Full-width looping footer scene. Media stays off the initial page load:
  * the matching poster/video variant is fetched only when the visitor
- * scrolls within ~300px of the footer. Overscroll at the page bottom
- * slides the scene up to reveal the copyright line.
+ * scrolls within ~300px of the footer. The soundtrack loads later, and
+ * only after sound is on. Overscroll at the page bottom slides the scene
+ * up to reveal the copyright line.
  */
 export function FooterScene() {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -163,17 +176,136 @@ export function FooterScene() {
     video.load()
 
     const stage = stageRef.current
+    const audio = new Audio()
+    audio.preload = 'none'
+    audio.loop = true
+    audio.volume = 0
+    audio.setAttribute('playsinline', '')
+    audio.setAttribute('aria-hidden', 'true')
+    stage?.appendChild(audio)
+
     let visible = false
+    let audioRequested = false
+    let fadeRaf = 0
+    let syncRaf = 0
+    let fadingOut = false
+
+    const cancelFade = () => {
+      if (fadeRaf) cancelAnimationFrame(fadeRaf)
+      fadeRaf = 0
+    }
+
+    const fadeTo = (target: number, done?: () => void) => {
+      cancelFade()
+      const start = audio.volume
+      const startedAt = performance.now()
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - startedAt) / AUDIO_FADE_MS)
+        audio.volume = start + (target - start) * t
+        if (t < 1) {
+          fadeRaf = requestAnimationFrame(tick)
+          return
+        }
+        fadeRaf = 0
+        done?.()
+      }
+      fadeRaf = requestAnimationFrame(tick)
+    }
+
+    const ensureAudio = () => {
+      if (audioRequested) return
+      audioRequested = true
+      audio.src = AUDIO_SRC
+      audio.load()
+    }
+
+    const alignAudio = () => {
+      if (!audioRequested || audio.seeking || audio.readyState < 1) return
+      if (!video.duration || !Number.isFinite(audio.duration)) return
+      const target = wrapTime(video.currentTime, video.duration)
+      const duration = audio.duration
+      const current = wrapTime(audio.currentTime, duration)
+      let drift = Math.abs(current - target)
+      drift = Math.min(drift, duration - drift)
+      if (drift > AUDIO_DRIFT_S) audio.currentTime = target
+    }
+
+    const stopSync = () => {
+      if (syncRaf) cancelAnimationFrame(syncRaf)
+      syncRaf = 0
+    }
+
+    const startSync = () => {
+      stopSync()
+      const tick = () => {
+        alignAudio()
+        syncRaf = requestAnimationFrame(tick)
+      }
+      syncRaf = requestAnimationFrame(tick)
+    }
+
+    const pauseAudio = (immediate = false) => {
+      stopSync()
+      if (audio.paused && audio.volume === 0) return
+      if (immediate) {
+        cancelFade()
+        fadingOut = false
+        audio.pause()
+        audio.volume = 0
+        return
+      }
+      if (fadingOut) return
+      fadingOut = true
+      fadeTo(0, () => {
+        fadingOut = false
+        audio.pause()
+      })
+    }
+
+    const playAudio = () => {
+      if (!soundEnabled() || !visible || video.paused) return
+      if (document.visibilityState !== 'visible') return
+      ensureAudio()
+      alignAudio()
+      if (!audio.paused && !fadingOut) {
+        startSync()
+        return
+      }
+      fadingOut = false
+      const start = () => {
+        if (!soundEnabled() || !visible || video.paused) return
+        alignAudio()
+        audio.volume = Math.min(audio.volume, 0.001)
+        void audio.play().then(() => {
+          fadeTo(1)
+          startSync()
+        }).catch(() => {
+          // iOS Safari blocks unmuted audio until a user gesture.
+        })
+      }
+      if (audio.readyState >= 2) start()
+      else audio.addEventListener('canplay', start, { once: true })
+    }
 
     const syncPlayback = () => {
       if (!videoSrc) return
-      if (visible && document.visibilityState === 'visible') {
+      const pageVisible = document.visibilityState === 'visible'
+      if (visible && pageVisible) {
         void video.play().catch(() => {
           // Autoplay can still be blocked; the poster remains visible.
         })
       } else {
         video.pause()
       }
+
+      const shouldHear =
+        soundEnabled() &&
+        visible &&
+        pageVisible &&
+        !video.paused &&
+        !posterOnly
+      if (shouldHear) playAudio()
+      else pauseAudio(!pageVisible)
     }
 
     const observer = new IntersectionObserver(
@@ -188,14 +320,54 @@ export function FooterScene() {
     const onVisibility = () => syncPlayback()
     document.addEventListener('visibilitychange', onVisibility)
 
+    const soundObserver = new MutationObserver(() => {
+      if (soundEnabled()) ensureAudio()
+      syncPlayback()
+    })
+    soundObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-sound'],
+    })
+
+    const onGesture = () => {
+      if (soundEnabled()) syncPlayback()
+    }
+    // Bubble phase so the sound toggle has already flipped data-sound.
+    // iOS Safari only allows unmuted audio from a user gesture like this.
+    window.addEventListener('click', onGesture)
+    window.addEventListener('touchend', onGesture)
+    window.addEventListener('keyup', onGesture)
+
+    const onVideoPlay = () => syncPlayback()
+    video.addEventListener('play', onVideoPlay)
+    video.addEventListener('pause', onVideoPlay)
+
+    if (soundEnabled()) {
+      // Returning visitors keep the preference, but audio still waits for
+      // the footer to be near and, on iOS, for a later gesture.
+      ensureAudio()
+    }
+
     return () => {
       observer.disconnect()
+      soundObserver.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('click', onGesture)
+      window.removeEventListener('touchend', onGesture)
+      window.removeEventListener('keyup', onGesture)
+      video.removeEventListener('play', onVideoPlay)
+      video.removeEventListener('pause', onVideoPlay)
+      cancelFade()
+      stopSync()
       video.pause()
       video.removeAttribute('src')
       video.load()
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+      audio.remove()
     }
-  }, [videoSrc])
+  }, [videoSrc, posterOnly])
 
   return (
     <footer className="footer-scene w-full">
