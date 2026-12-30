@@ -4,15 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 
 const DESKTOP_QUERY = '(min-width: 768px)'
 const LOAD_ROOT_MARGIN = '300px 0px'
-const AUDIO_SRC = '/footer/footer-audio.m4a'
+const AUDIO_SRC = '/footer/footer-audio-full.m4a'
 const AUDIO_FADE_MS = 320
 const AUDIO_DRIFT_S = 0.18
 const DESKTOP_MEDIA = {
-  video: '/footer/portfolio-desktop.mp4',
+  video: '/footer/portfolio-desktop-full.mp4',
   poster: '/footer/portfolio-poster.webp',
 } as const
 const MOBILE_MEDIA = {
-  video: '/footer/portfolio-mobile.mp4',
+  video: '/footer/portfolio-mobile-full.mp4',
   poster: '/footer/portfolio-poster-mobile.webp',
 } as const
 
