@@ -40,5 +40,3 @@ rename that folder back to `blog` and add the post to
 
 Built on the [atelier](https://github.com/Nexvyn/atelier) base structure by
 Nexvyn, used under the MIT License. See `LICENSE`.
-
-Footer pond animation by [Nexvyn](https://nexvyn.dev), used with permission.
